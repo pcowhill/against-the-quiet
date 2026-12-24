@@ -1,65 +1,63 @@
-# Against the Quiet
+# Against the Quiet • Prototype 2
 
-A short, single-player 3D action RPG for desktop and mobile browsers. Take Kit and a homemade one-string into a plaza full of shadows. The song fires your attacks. You handle positioning, targeting and two tactical abilities.
+A four-piece street band fights back with every note. Steer the formation, buy instruments and call the next solo. A static React, TypeScript, Three.js and Web Audio game for WebGL 2 browsers. Landscape recommended.
 
-## Run locally
+[Play on Pages](https://pcowhill.github.io/against-the-quiet/) · [Tour archive](https://pcowhill.github.io/against-the-quiet/prototypes/) · [Design and progression](GAME_DESIGN.md) · [Music engine](MUSIC_ENGINE.md) · [Editor](MUSIC_EDITOR.md)
 
-Use Node 22.13+ or 24 and npm. No server-side application, API keys or engine installation are required.
+Pages updates after the main branch deploys. A pull request does not publish the game.
+
+## Local play
+
+Use Node 22.13+ or 24 with npm. No account, API key or music download is required to play.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the address printed by Vite. On a trusted LAN, use `npm run dev -- --host 0.0.0.0` and open the computer’s network address on a phone. Use a modern browser with WebGL 2 and Web Audio. For production output use `npm run build`, then `npm run preview`. Serve the contents of `dist/` over HTTP or HTTPS. Opening the HTML directly as a file will not work.
+Open Vite’s printed URL. For a phone on a trusted LAN, run `npm run dev -- --host 0.0.0.0` and use the computer’s LAN address. Use HTTPS or localhost for service workers. For a relative production build run `npm run build` then `npm run preview`. Serve dist over HTTP. File URLs cannot load the game correctly.
 
-## First gig
+## First tour
 
-1. Pick **Play → Sunset Square → Start gig**. Audio starts with this gesture. Stay near the center, watch Kit’s health and let auto-target handle the closest threats.
-2. Push enemies away with **Shockwave**. Save **Overdrive** for packs of armored shadows. Gold diamonds mark power chords that clear space around Kit.
-3. Spend the first 80 coins on the acoustic guitar in **Band & shop** or save up for a drummer. Buying a role’s first instrument recruits the musician. Select **Remove** to bench a support musician without losing the item.
-4. Try **Midnight Market** with a stronger band. You need 210 KOs and must still finish the song. The exit button abandons the gig. Defeat pays partial rewards based on progress.
+1. **Play → Sunset Square → Start gig**. Try the center and use **Riff** when the crowd builds. Staying alive until the last note is enough. Defeat still earns progress.
+2. Spend 70 coins on Sunburst or 75 on Needle & Thread, plus 65 on Bucket Brigade. Buying a first instrument recruits its player. **Remove** benches a support musician. Return here to hear the difference.
+3. Clear **Midnight Market** with at least 205 KOs. Choose the piercing guitar lead or a wide drum break before the star on the timeline. Both have a stamp for 215 KOs.
+4. Recruit Rue. At **Take Back the Block**, hold a gold speaker, follow its lit cable and hold the pink rift. Dodge shrinking red circles. A second speaker on that line makes the rift safer and faster. Close all three.
 
-| Action | Desktop | Touch |
+| Action | Keyboard and pointer | Phone |
 | --- | --- | --- |
-| Move | WASD, arrows or drag left stick | Drag left stick |
-| Aim | Hold primary button to override auto, or move pointer in manual mode | Press or drag in arena |
-| Shockwave | Q, Space or click | Tap cyan button |
-| Overdrive | E or click | Tap gold button |
-| Pause / resume | Escape or pause button | Pause button |
-| Restart / leave | Pause menu | Pause menu |
+| Move | WASD, arrows or stick | Drag left stick |
+| Override auto-aim | Hold or drag in arena | Touch arena |
+| Call fill or riff | Q, Space or click | Tap right circle |
+| Select solo | 1 or 2, or click | Tap either circle before it dims |
+| Pause and resume | Escape or pause button | Pause button |
+| Restart or leave | Pause menu | Pause menu |
 
-Play in landscape on phones. **Lead** moves Kit while support stays put. **Band** moves the group together. **Stationary** leaves only aim and tactical commands. Settings include camera tilt, zoom, auto-target and graphics quality. Low limits pixel density, simplifies particles and skips multisampling. Fullscreen is shown where supported. The game pauses when its tab is hidden.
+Whole-band movement and auto-aim are defaults. Try Lead to park support musicians or Stationary for hands-off play in the first two gigs. Change graphics quality, camera and aiming in Settings. The game pauses on tab hide. A quit or restart forfeits the run.
 
-## Sandbox and saves
-
-**Sandbox** offers all instruments at level one. Open **Your band** to choose them. Scroll the settings area for normal controls, speed, density, and 1×, 1.25×, 1.5× and 2× tempo. Choose these before a gig. Replay keeps your test setup. Sandbox runs do not pay out or save equipment. The separate, confirmed **Grant all** and **Reset** actions replace the regular save.
-
-Coins, owned items, active band, XP and best ranks are saved in localStorage under `against-the-quiet.v1`. Clearing site data erases progress. Browser profiles, devices and origins have separate saves. Controls and graphics choices last for this page session.
-
-## GitHub Pages and installation
-
-1. In **Settings → Pages → Build and deployment**, choose **GitHub Actions** as the source.
-2. Merge to `main` or manually run **Build and deploy Pages** on `main`. Pull requests run the build and unit tests only. The deployment job needs Pages write access and an OIDC token.
-3. Open the URL reported by the deployment. The expected project URL is <https://pcowhill.github.io/against-the-quiet/>. The workflow sets Vite’s base to the repository path. To reproduce locally use `BASE_PATH=/against-the-quiet/ npm run build` and `BASE_PATH=/against-the-quiet/ npm run preview`. An ordinary build uses relative URLs.
-4. On HTTPS, use **Install app** in a supporting Android browser or **Share → Add to Home Screen** in iOS Safari. The production service worker caches the game for offline return visits after the first successful load. Close all game tabs to allow a waiting update to activate.
+Progress lives in localStorage under `against-the-quiet.v2`. Saves are local to the browser and origin. Sandbox unlocks gear temporarily, uses level-one characters and never awards or spends career currency. Its score edits are separately saved. **Reset sandbox** resets the temporary setup. Clearing site data removes progress.
 
 ## Verification
 
 ```sh
 npm test
-npm run build
+npm run balance
 npx playwright install chromium
 npm run test:browser
+BASE_PATH=/against-the-quiet/ npm run build
+PRODUCTION=1 npm run test:browser
+BASE_PATH=/against-the-quiet/ npm run preview
 ```
 
-Vitest runs deterministic score, targeting, cooldown, wave, reward, purchase and save checks. Playwright starts a local Vite server and exercises a full-length gig, replay, persistence and a phone-sized touch sandbox. With an existing Chromium installation, skip the install and use `CHROMIUM_PATH=/usr/bin/chromium npm run test:browser`. Browser tests use software WebGL where needed. They do not measure audio fidelity or physical phone performance.
+With an existing Chromium, skip the browser installation and set `CHROMIUM_PATH=/usr/bin/chromium` for Playwright. The runner uses 5174 for Vite dev and 4174 for the Pages build. Visit the printed base URL including the trailing slash. The balance script prints loadout index, mission index and seconds/HP/KOs/amps for stationary, stationary with calls, and moving with calls. Market columns pair Kit and Boom in that order. Edit the crew or routes in scripts/balance.ts for additional comparisons.
 
-## Project layout
+The career and two-thumb tests advance a controlled audio clock. Separate tests use real Web Audio scheduling, including a source spy at two tempos. Browser emulation cannot establish physical device performance, perceived timing or audio quality.
 
-- `src/music/` contains two original Sound score transcriptions, timing functions, instrument processing and the Web Audio scheduler. The isolated instrument recordings and effects are in `public/music/`.
-- `src/game/` contains fixed-step combat, authored waves, input handling, instrument definitions and save rules. The simulation has no DOM, Web Audio or renderer dependency.
-- `src/render/` builds Three.js models, plaza textures, lighting, particles and camera.
-- `src/main.tsx` and `src/ui/` provide React screens and the game loop.
-- `public/` contains original generated title artwork, install icons and the manifest. Fonts are bundled from Fontsource (Barlow and Barlow Condensed, SIL OFL). Icons use Lucide. No game assets or music are fetched from third parties at runtime.
-- [GAME_DESIGN.md](GAME_DESIGN.md) records the design, limitations and next experiments.
+## Deployment and further work
+
+In GitHub Settings → Pages select GitHub Actions. The existing workflow runs npm ci, Vitest and the Pages-base production build for PRs. Push to main or dispatch on main to publish dist with Pages and OIDC permissions. Run Playwright separately before release. The production worker caches its own game for offline play, with cache keys derived from scope and contents. Visit each version online and wait for its install before going offline. The gallery itself needs a connection. Close older tabs to activate a waiting update.
+
+- [History and archive procedure](PROTOTYPE_HISTORY.md)
+- [Development log and findings](DEVELOPMENT_LOG.md)
+- [Asset sources and licenses](ASSETS.md)
+- [Future experiments](FUTURE_EXPERIMENTS.md)
