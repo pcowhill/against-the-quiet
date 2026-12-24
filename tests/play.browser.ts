@@ -316,3 +316,36 @@ test('sampler emits the same pitches at double speed with scaled starts and gate
     expect(fast[i].time - fast[0].time).toBeCloseTo((normal[i].time - normal[0].time) / 2, 3)
   }
 })
+
+test('frozen 002 has independent scores, assets and offline cache', async ({ page: p, context }) => {
+  await p.goto('./')
+  await p.evaluate((k) => localStorage.setItem(k, JSON.stringify({ coins: 71 })), key)
+  if (process.env.PRODUCTION) await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  await p.reload()
+  await p.locator('.version').click()
+  await p.getByText('Play 002').click()
+  await expect(p).toHaveURL(/prototypes\/002\/$/)
+  await p.waitForFunction(async () =>
+    (await navigator.serviceWorker.getRegistration())?.active?.scriptURL.endsWith('/002/sw.js'),
+  )
+  await p.reload()
+  await click(p, 'Band & shop')
+  await expect(p.locator('header .cash')).toHaveText('0')
+  await click(p, 'Back')
+  await click(p, 'Sandbox')
+  await click(p, 'Music editor')
+  await click(p, 'Save local')
+  expect(
+    await p.evaluate(() => !!localStorage.getItem('against-the-quiet.archive-002.score.sidewalk')),
+  ).toBeTruthy()
+  expect(await p.evaluate((k) => localStorage.getItem(k + '.score.sidewalk'), key)).toBeNull()
+  await context.setOffline(true)
+  await p.reload()
+  await click(p, 'Play')
+  await click(p, 'Start gig')
+  await expect(p.locator('time')).toContainText('0:01', { timeout: 15000 })
+  await context.setOffline(false)
+  await p.goto('./')
+  await click(p, 'Band & shop')
+  await expect(p.locator('header .cash')).toHaveText('71')
+})
