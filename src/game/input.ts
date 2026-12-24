@@ -33,8 +33,9 @@ export class Input {
     if (this.paused) return
     if (e.code === 'Space' || e.code === 'KeyQ') {
       e.preventDefault()
-      this.game.use('pulse')
-    } else if (e.code === 'KeyE') this.game.use('boost')
+      this.game.call()
+    } else if (e.code === 'Digit1' || e.code === 'Digit2')
+      this.game.choose(e.code === 'Digit1' ? 'guitar' : 'drums')
     else {
       this.keys.add(e.code)
       this.sync()

@@ -1,9 +1,11 @@
 {
   "name": "against-the-quiet",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
+    "archive": "node scripts/archive.mjs",
+    "balance": "node scripts/balance.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
     "test": "vitest run",

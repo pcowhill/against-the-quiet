@@ -1,52 +1,37 @@
-# Against the Quiet
+# Lead the band
 
-## Why a garage band?
+## Keep from the first prototype
 
-The Quiet turns ordinary streets into trouble spots. Live music drives the shadows back. Kit starts with a tin, a wire and unreasonable confidence. A good run buys the next piece of gear. That gear should sound different, look different and change how the next run plays.
+Playing should sound like the gear you earned. The game handles musical timing and aim while the player leads the band, positions it and spends the fee. Encounters stay fixed as the band grows. A player who struggled alone should eventually clear the opening gig without moving. Keep the cheerful rooftop, familiar musicians, short missions and environmental reactions.
 
-The prototype asks whether positioning a band while its music fights for you is fun. Timing inputs to a beat is never required. Missions are short enough that trying the wrong loadout is cheap. Earlier wave charts stay fixed so a practiced, well-equipped band can come back and overwhelm them.
+## Prototype 2 experiments
 
-## The first two gigs
+**Kit** targets the closest shadow with extra priority for volatile bombs. Each performed note creates one attack. A chord fans its members across the target. Long notes get extra power and piercing. Gold timeline diamonds mark local blasts. The Tin Can filters and shortens a reduced line. Sunburst fires three bolts per attack. Needle & Thread trades the fan for long piercing shots. Redline adds distortion, deeper piercing and access to advanced chord tones.
 
-| Venue | Song | Form | Clear condition |
+**Boom** plays paired hand drums with a strong shove or a louder full kit with wide crash damage. The pulses center on Boom. **Pip** heals shared health or banks a shield up to 30. A green beam connects Pip to Kit. **Rue** projects violet arcs toward threats. Choose broad, lingering armor removal and slow, or a narrow, high-amplification slap with stun. Benching a player also removes their audio.
+
+Calling a **Fill** replaces Boom's groove with the remaining part of a two-bar passage beginning at the next unscheduled whole beat. Without drums, **Riff** lets Kit play the full lead with added power, spread and piercing. A late call may only get a short flourish. Reuse takes 16 beats from onset. The on-screen call yields to solo controls during selection. No beat accuracy is required.
+
+The ten-second **Solo** countdown selects one of two eight-bar performances in After Hours. Kit's lead pierces deep lines. Boom takes the lead with fast, wide drum strikes while Kit rests. Bass and keys keep their existing parts. Choose repeatedly until the scheduling cutoff or accept the default. Both routes rejoin the finale.
+
+## Tour and rewards
+
+| Gig | Requirement | Objective | Fee |
 | --- | --- | --- | --- |
-| Sunset Square | Sidewalk Static, 120 BPM, 4/4 | 36 bars, 72 s. Intro, verse, chorus, solo, finale | Survive. Earn 80 coins. |
-| Midnight Market | After Hours, 132 BPM, 4/4 | 40 bars, about 73 s. Intro, verse, chorus, break, solo, finale | Survive with at least 210 KOs. Earn 125 coins. |
+| Sunset Square | Kit | Survive 72 s | 115 |
+| Midnight Market | Clear Sunset, Tier 2+ guitar and Boom | Survive about 73 s with 205 KOs | 170 |
+| Take Back the Block | Clear Market, Tier 2+ guitar, Boom and Rue | Close three rifts on the river pier | 235 |
 
-The first song uses a bright major-key hook. The second uses syncopation and a minor center. Faster passages increase fire rate. A power chord fans out and blasts nearby shadows. The timeline forecasts these moments. Drummers with a kit add a crash. Finale waves overlap and speaker rings light up on the beat.
+A clear gives 55 XP to each participating player. Each 100 XP adds 15 percentage points of base trait strength through level 5. Kit increases bolt power, Boom impact damage, Pip healing or shielding, Rue damage amplification. Every clear can earn three permanent stamps, each worth 30 coins the first time. Goals include one-string, flawless and full-band clears, both solos, a duo, all six amps, north first and no keys. Tier 3 purchases require a Market clear. Losses award up to 55% of the fee and up to 35 XP proportional to progress. A failed objective is a D. Remaining HP determines C, B or A. S needs no hits plus 110 KOs at Sunset or 235 elsewhere.
 
-## Rules worth testing
+## River pier
 
-- Kit has 100 health. All enemies chase Kit, even with support present. Other musicians act as independent emitters and share the outcome. Moving away from a stationary drummer costs protection. Moving the band preserves it.
-- Imps swarm, volatile red shadows detonate on contact, and plated brutes take 28% less damage unless weakened. Auto-target prioritizes nearby threats, with extra weight for volatile enemies.
-- Shockwave deals 32 damage and pushes nearby threats back every eight seconds when used. Overdrive doubles guitar bolt damage and adds two shots for four seconds, with a 14-second cooldown.
-- The homemade string fires limited-range bolts. The acoustic produces a three-shot fan and the electric pierces five enemies. Boom’s bongo pushes nearby enemies away. A full kit adds wider pulses and crashes. Pip heals with keys. Rue’s bass strips armor and amplifies damage for two seconds.
-- A successful set awards 55 XP to each active musician. Each 100 XP automatically adds a trait level up to level five. Each level adds 15% of base power to damage, drum impact, healing or amplification. A failed run pays up to 55% of the normal fee and 35 XP scaled by the fraction played. No rare drops.
-- D means the objective failed. C, B and A are clears with under 40, at least 40 and at least 75 health respectively. S requires zero hits and at least 130 or 235 KOs depending on the venue. Best clear ranks persist.
+Three districts each have one enemy source and two wired amps. Each open rift spawns a stream of enemies. Stay within 1.85 units of a speaker for 13 seconds of musical presence. Charge persists when you leave. Short rests are safe. After linking one speaker, hold its rift for 24 seconds. A second shortens the hold to 14 seconds and protects that rift from new red strikes. Strikes mark your current position 1.65 seconds before impact. Move out before the white ring collapses. Charged sites shelter nearby players from new strikes.
 
-## Timing and content
+Each captured site restores 15 health, lights up and relays the next eligible note as a local defensive pulse. No audio copy is played. Every amp adds 14% of base instrument power. Closing a rift permanently stops that stream. More territory brightens the pier and slows the hazards. The medley repeats until victory or defeat. The progress fraction counts up to three amps for one quarter and the three rift charges for the rest. Normal movement is required.
 
-Two original Sound performances were separated into guitar, drums, piano and bass with Demucs. The JSON transcriptions group events by role. Each row stores an onset in quarter-note beats, an estimated MIDI pitch, normalized velocity and an optional combat cue. Spectral changes identify attacks, and strong attacks near section landmarks carry the blast and crash markers. Some notes can merge or split, and the strongest frequency may be an overtone. The pitch field describes the recording and does not retune it.
+## Extending the game
 
-The loader computes each region’s duration to the next onset and retains the original source offset separately from the play beat. Sections assume four beats per bar. Web Audio joins contiguous regions into gapless runs and schedules separate sources for moved or cut regions. Band selection controls which parts load. Different guitars and drum setups apply distinct EQ or overdrive to the same underlying performance.
+Add a gear row in src/game/content.ts with role, family, tier, cost, sound bank, power and range. Check the voice mapping in src/music/audio.ts, attacks in simulation.ts, model colors and comparison units. For a new mission, append matching entries in missions, songs and waves. Define its requirement and three stamps in save.ts, extend saved stamp validation, choose a venue in render/view.ts and set its strength, objective and end condition in simulation.ts. Update the art, tour help, tests and balance matrix. The current numeric mission indices and gear IDs are save identifiers. Preserve them or write a migration.
 
-The audio transport schedules selected parts slightly ahead of Web Audio currentTime. Both transport and simulation convert beats using 60 / (BPM × tempo multiplier). A 60 Hz fixed-step simulation consumes the same score against elapsed audio time. Pausing suspends the audio context. During slow frames the scheduled audio continues as the simulation catches up. Sandbox speed uses playback rate, so higher tempos also raise pitch. Wave starts use musical beats. Movement, cooldowns and projectile travel use real seconds, so speed changes also affect difficulty.
-
-Gear is a catalog of role, price, sound voice and behavior parameters. New variants can reuse those parameters. Entirely new attack families, effects or audio processing require code. A future studio should validate ranges, meter, section boundaries, event ordering and references before exporting a score.
-
-## Scope and next experiments
-
-Both venues share one plaza layout with different lighting and props. Some separation bleed is possible. The drum and guitar upgrades are timbre variations on shared parts. The progression curve and ranks are provisional. There is no cloud save, custom song editor, campaign or narrative sequence.
-
-1. Play Sunset Square with the same loadout in all three modes. Compare damage taken, deliberate movement and how often a player can explain which effect saved them.
-2. Compare the acoustic and electric on Midnight Market, especially against armor. See whether the fan rewards closing distance enough to compete with piercing.
-3. Try the full band on a physical phone at normal speed and 1.5×. Check thumb reach, heat, sound interruptions, timing and how readable simultaneous colored effects remain.
-4. Test a defend-the-amp objective to give movement a cost beyond personal safety. Retune prices only after observing how many replays people enjoy.
-
-## Longer term
-
-Build a finite campaign on a branching world map with venue-specific unlocks and varied mission types. Give completionists a reason to revisit every stage for S ranks, achievements, reputation, fame and fans. Keep individual traits capped.
-
-Expand instrument collections through purchases, loot and crafting. Add specialists and guest musicians. Permanent rehearsal space and band infrastructure could unlock amplifiers, speakers, microphones and portable power. Portability limits, touring vehicles and mobile stages could make bringing heavy equipment an interesting decision.
-
-Keep creation separate from combat. A standalone song studio could offer a piano roll, part previews, tempo and section editing, MIDI import/export and explicit combat event tracks. A song should remain playable without shipping the editor.
+Open questions include how often to offer live decisions, whether sparse passages feel fair, and whether players enjoy a double-link detour. See FUTURE_EXPERIMENTS.md for speculative work.

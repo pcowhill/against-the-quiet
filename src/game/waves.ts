@@ -20,15 +20,16 @@ const charts: Wave[][] = [
     [20, 32, 0.81, 'ibiit'],
     [46, 56, 0.61, 'iibbti'],
     [80, 12, 1.3, 'titb'],
-    [94, 52, 0.64, 'ibibt'],
-    [126, 62, 0.46, 'ibtibi'],
+    [94, 64, 0.52, 'itiitbbt'],
+    [126, 68, 0.42, 'ibtibi'],
     [144, 15, 0.72, 'ibti'],
   ],
 ]
 const species: Record<string, Species> = { i: 'imp', b: 'bomb', t: 'tank' }
 export function waves(mission: number, density: number) {
+  if (mission === 0) density *= 0.82
   const list: { beat: number; kind: Species; angle: number }[] = []
-  for (const [start, count, gap, pattern] of charts[mission]) {
+  for (const [start, count, gap, pattern] of charts[mission] ?? []) {
     for (let i = 0; i < Math.round(count * density); i++) {
       const j = list.length
       list.push({

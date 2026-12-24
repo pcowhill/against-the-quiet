@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 const files = readdirSync('dist', { recursive: true, withFileTypes: true })
   .filter((f) => f.isFile() && f.name !== 'sw.js' && !f.name.endsWith('.woff'))
+  .filter((f) => !f.parentPath.replaceAll('\\', '/').includes('dist/prototypes'))
   .map((f) => f.parentPath.replaceAll('\\', '/').replace(/^dist/, '') + '/' + f.name)
   .sort()
 const hash = createHash('sha256')
