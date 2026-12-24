@@ -18,7 +18,7 @@ import {
   ShoppingCart,
 } from 'lucide-react'
 import { roles, roster, choices, gear, type Role, type Options, type Item } from '../game/content'
-import { level, type Save } from '../game/save'
+import { locked, level, type Save } from '../game/save'
 import { setMute } from '../music/audio'
 
 export const icons = { guitar: Guitar, drums: Drum, keys: Piano, bass: AudioLines }
@@ -146,7 +146,8 @@ function Musician({
           </h3>
           {recruited ? (
             <p>
-              {m.trait} Lv. {lv} · {lv === 5 ? 'MAX' : (xp % 100) + ' / 100 XP'}
+              <progress max={100} value={lv === 5 ? 100 : xp % 100} /> {m.trait} Lv. {lv} (+
+              {(lv - 1) * 15}%) · {lv === 5 ? 'MAX' : (xp % 100) + ' / 100 XP'}
             </p>
           ) : (
             <p>Recruit with first instrument</p>
@@ -161,14 +162,38 @@ function Musician({
           <div key={id} className="gear">
             <div>
               <b>{item.name}</b>
+              <div className="tag">
+                Tier {item.tier} · {item.family} ·{' '}
+                {role === 'bass' ? '+' + Math.round(item.power * 100) + '%' : item.power}{' '}
+                {role === 'keys'
+                  ? id === 'shield'
+                    ? 'shield'
+                    : 'HP'
+                  : role === 'bass'
+                    ? 'amplify'
+                    : 'damage'}{' '}
+                {save.band[role] && !active
+                  ? '(vs ' +
+                    (role === 'bass'
+                      ? Math.round(gear[save.band[role]!].power * 100) + '%'
+                      : gear[save.band[role]!].power) +
+                    ')'
+                  : ''}
+                {role !== 'keys' && ' · ' + item.radius + ' reach'}
+              </div>
               <p>{item.description}</p>
             </div>
             <button
               className={active ? 'active' : owned ? '' : 'buy'}
-              disabled={(!free && !owned && item.cost > save.coins) || (active && role === 'guitar')}
+              disabled={
+                (!free && !owned && (item.cost > save.coins || locked(save, id))) ||
+                (active && role === 'guitar')
+              }
               onClick={() => pick(id)}
             >
-              {active ? (
+              {!owned && locked(save, id) ? (
+                'Clear #2'
+              ) : active ? (
                 <>
                   <Check />
                   {role === 'guitar' ? 'Equipped' : 'Remove'}
@@ -200,7 +225,7 @@ export function Config({
   compact?: boolean
 }) {
   function slider(
-    k: 'angle' | 'zoom' | 'density' | 'speed',
+    k: 'angle' | 'zoom' | 'density' | 'strength' | 'speed',
     title: string,
     min: number,
     max: number,
@@ -245,7 +270,7 @@ export function Config({
           {
             Lead: 'Move Kit alone. The crew holds center stage.',
             Band: 'Move everyone together in formation.',
-            Stationary: 'Hold your ground. Aim and use abilities.',
+            Stationary: 'Hold your ground. Aim and call fills.',
           }[o.mode]
         }
       </p>
@@ -293,6 +318,20 @@ export function Config({
             ))}
           </div>
           {slider('density', 'Enemy density', 0.5, 2, 0.25)}
+          {slider('strength', 'Enemy strength', 0.5, 2, 0.25)}
+          {(['invincible', 'diagnostics'] as const).map((k) => (
+            <label key={k}>
+              {k === 'invincible' ? 'Invincible' : 'Sync diagnostics'}
+              <button
+                role="switch"
+                aria-checked={o[k]}
+                className={o[k] ? 'on' : ''}
+                onClick={() => change({ [k]: !o[k] })}
+              >
+                {o[k] ? 'On' : 'Off'}
+              </button>
+            </label>
+          ))}
           {slider('speed', 'Move speed', 0.5, 2, 0.25)}
         </>
       )}

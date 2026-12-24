@@ -16,6 +16,7 @@ self.addEventListener('activate', (event) => {
 })
 self.addEventListener('fetch', (event) => {
   const req = event.request
+  if (req.url.startsWith(self.registration.scope + 'prototypes/')) return
   if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return
   event.respondWith(
     (async () => {

@@ -1,3 +1,4 @@
+import { park } from './park'
 import * as T from 'three'
 import { roles, roster, type Role } from '../game/content'
 import { foes, type Species } from '../game/waves'
@@ -86,6 +87,7 @@ export class View {
     this.shadows,
     this.glow,
   ]
+  private venue?: ReturnType<typeof park>
   private high: boolean
   private sky = new T.HemisphereLight(0xfff4fb, 0xd8bcff, 2)
   private observer: ResizeObserver
@@ -105,7 +107,8 @@ export class View {
     const sun = new T.DirectionalLight(0xffe8c9, 2.1)
     sun.position.set(-5, 10, 4)
     this.scene.add(sun)
-    plaza(this.scene, game.stats.mission === 1)
+    if (game.territory) this.venue = park(this.scene)
+    else plaza(this.scene, game.stats.mission === 1)
     for (const role of roles) {
       const id = game.save.band[role]
       if (!id) continue
@@ -147,11 +150,11 @@ export class View {
       Math.max(0.19, (g.options.zoom - 1) * 1.45 + 0.27 + (g.options.angle - 48) * 0.006),
     )
     const cx = x * focus,
-      cz = z * focus
+      cz = z * focus - (g.territory ? 0.76 : 0)
     this.camera.position.set(cx, 32 * Math.sin(tilt), cz + 32 * Math.cos(tilt))
     this.camera.lookAt(cx, 0, cz)
     for (const group of this.groups) group.mesh.count = 0
-    const beat = 1 - (g.beat % 1)
+    const beat = Math.max(0, 1 - (g.beat - g.lastBeat) * 2.6)
     this.sky.intensity = 2 + beat * (g.stats.progress > 0.8 ? 0.65 : 0.23)
     if (this.high) {
       for (let i = 0; i < 56; i++) {
@@ -161,21 +164,119 @@ export class View {
         this.spheres.add(x, 2.7 * f, z, i % 2 ? '#ffc17e' : '#ffdcee', Math.sin(f * Math.PI) * 0.074)
       }
     }
-    const finale = g.beat >= g.song.sections.at(-1)!.beat
-    for (const s of [-1, 1])
-      for (const a of [-1, 1]) {
-        this.glow.add(s * 11.68, 3.2, a * 3.59, '#fff7a2', 1 + beat * 0.54)
-        this.glow.add(s * 4.7, 0.06, a * 8, finale ? '#ff479b' : '#ffa542', 3 + beat * 2)
-        if (finale) this.rings.add(s * 4.7, 0.08, a * 8, '#fc658c', 2.7 - beat * 1.8)
+    const finale = g.localBeat >= g.song.sections.at(-1)!.beat
+    if (this.venue) {
+      const energy = g.stats.progress
+      this.venue.ground.material.color.setRGB(
+        0.36 + energy * 0.69,
+        0.44 + energy * 0.62,
+        0.69 + energy * 0.38,
+      )
+      this.venue.mesh.material.color.setRGB(
+        0.27 + energy * 0.9,
+        0.36 + energy * 0.75,
+        0.55 + energy * 0.6,
+      )
+      for (const s of g.sites) {
+        const { x, z, charge } = s,
+          on = charge === 1
+        const active = on ? '#4effb5' : s.rift ? '#ff548f' : '#ffd539'
+        const rift = g.sites[s.district]
+        if (!s.rift) {
+          const a = Math.atan2(rift.x - x, rift.z - z),
+            d = Math.hypot(rift.x - x, rift.z - z)
+          this.boxes.add(
+            (x + rift.x) / 2,
+            0.027,
+            (z + rift.z) / 2,
+            on ? '#79ffd2' : '#b8909b',
+            0.09,
+            0.032,
+            d,
+            a,
+          )
+          this.boxes.add(x, 0.65, z, '#24203a', 1, 1.3, 0.68)
+          this.boxes.add(x, 1.3, z, active, 1, 0.11, 0.72)
+          for (const y of [0.48, 0.99])
+            this.spheres.add(
+              x,
+              y,
+              z + 0.36,
+              active,
+              (y > 0.8 ? 0.29 : 0.57) * (1 + (on ? beat * 0.25 : 0)),
+              y > 0.8 ? 0.29 : 0.57,
+              0.16,
+            )
+        } else if (!on) {
+          for (let i = 0; i < 6; i++) {
+            const a = t * 1.8 + (i * Math.PI) / 3
+            this.boxes.add(
+              x + 0.52 * Math.sin(a),
+              0.6 + 0.29 * Math.sin(t * 4 + i),
+              z + 0.52 * Math.cos(a),
+              '#270e37',
+              0.35,
+              1.3,
+              0.35,
+              a,
+              0.47,
+            )
+          }
+          this.spheres.add(x, 1.23, z, g.links(s) ? '#ff5283' : '#a884bd', 0.62 + 0.19 * beat)
+        }
+        this.glow.add(x, 0.041, z, active, on ? 7.4 : 3.6)
+        this.rings.add(x, 0.06, z, active, on ? 2.5 : 1.85)
+        if (!on) {
+          this.boxes.add(x, 1.88, z, '#241731', 1.84, 0.16, 0.1)
+          if (charge)
+            this.boxes.add(x + 0.9 * (charge - 1), 1.9, z + 0.06, active, 1.8 * charge, 0.15, 0.12)
+        }
       }
+      if (g.danger) {
+        const { x, z, at } = g.danger
+        this.rings.add(x, 0.14, z, '#ff344e', 1.55)
+        this.rings.add(x, 0.14, z, '#fff5d9', (1.55 * (at - t)) / 1.65)
+        this.glow.add(x, 0.07, z, '#ff2b49', 3.1)
+      }
+      for (let i = -5; i <= 5; i++)
+        this.spheres.add(i * 2.45, 1, -8.65, i % 2 ? '#ff7064' : '#ffef84', 0.26 + beat * 0.16)
+    } else
+      for (const s of [-1, 1])
+        for (const a of [-1, 1]) {
+          for (let k = 0; k < 2; k++) {
+            const px = s * (4.2 + 1.12 * k)
+            this.spheres.add(
+              px,
+              0.49,
+              a * 8.38 + 0.51,
+              finale ? '#ff538f' : '#ffdc78',
+              0.32 + 0.21 * beat,
+              0.32 + 0.21 * beat,
+              0.13,
+            )
+          }
+          this.glow.add(s * 11.68, 3.2, a * 3.59, '#fff7a2', 1 + beat * 0.54)
+          this.glow.add(s * 4.7, 0.06, a * 8, finale ? '#ff479b' : '#ffa542', 3 + beat * 2)
+          if (finale) this.rings.add(s * 4.7, 0.08, a * 8, '#fc658c', 2.7 - beat * 1.8)
+        }
     for (const role of roles) {
       const mesh = this.band[role]
       if (!mesh) continue
       const p = g.position(role),
         jump = Math.max(0, 1 - (t - (g.lastNote[role] ?? -1)) * 6)
       const a = role === 'guitar' ? g.direction : role === 'bass' ? -0.34 : 0.3
-      mesh.position.set(p.x, 0.04 + jump * 0.14, p.z)
-      mesh.rotation.set(0, a, Math.sin(t * 7) * 0.04 + jump * 0.08, 'YXZ')
+      if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[0] = jump
+      const star = g.playingSolo && role === g.performance.choice
+      mesh.position.set(p.x, 0.04 + jump * (star ? 0.49 : 0.14), p.z)
+      if (star) this.rings.add(p.x, 0.06, p.z, roster[role].color, 1.25 + jump * 0.65)
+      if (role === 'guitar' && g.shield > 0) this.rings.add(p.x, 0.64, p.z, '#63ffb8', 1.35)
+
+      mesh.rotation.set(
+        role === 'drums' ? jump * 0.25 : role === 'keys' ? jump * 0.14 : 0,
+        a,
+        Math.sin(t * 7) * 0.04 + jump * 0.08,
+        'YXZ',
+      )
       mesh.scale.setScalar(role === 'guitar' ? 1.25 : 1.04)
       if (this.high) this.shadows.add(p.x + 0.51, 0.021, p.z + 0.27, '#100b27', 2.3, 1, 0.92, -0.4)
       this.shadows.add(p.x, 0.024, p.z, '#090920', 1.67, 1, 1.16)
@@ -183,7 +284,7 @@ export class View {
         p.x,
         0.05,
         p.z,
-        g.boosted ? '#ff5522' : roster[role].color,
+        g.playingSolo ? '#ff5522' : roster[role].color,
         role === 'guitar' ? 1.03 : 0.83,
       )
       if (jump > 0) this.glow.add(p.x, 0.032, p.z, roster[role].color, 2 + jump)
@@ -219,8 +320,8 @@ export class View {
       this.shadows.add(e.x, 0.022, e.z, '#0b0924', r * 2.5, 1, r * 2)
       if (e.weak > 0) this.rings.add(e.x, 0.05, e.z, '#f173ff', r * 1.3)
       if (e.kind === 'bomb') this.glow.add(e.x, 0.04, e.z, '#ff5321', 1.75 + beat)
-      if (e.hp < cfg.hp || e.kind === 'tank') {
-        const f = e.hp / cfg.hp
+      if (e.hp < e.max || e.kind === 'tank') {
+        const f = e.hp / e.max
         this.boxes.add(e.x, 2 * r + 0.95, e.z, '#26213c', 1, 0.085, 0.08)
         this.boxes.add(e.x + (f - 1) * 0.5, 2 * r + 0.96, e.z + 0.017, cfg.color, f, 0.092, 0.1)
       }
@@ -243,7 +344,36 @@ export class View {
         if (u < 0.81) this.rings.add(e.x, 0.15, e.z, e.color, r)
         if (u < 0.51) this.glow.add(e.x, 0.08, e.z, e.color, 2 * r)
         if (this.high) this.rings.add(e.x, 0.14, e.z, '#fff8de', r * 0.83)
+      } else if (e.type === 'wave') {
+        const half = g.save.band.bass === 'slap' ? 0.67 : 1.43
+        for (let i = -8; i <= 8; i++) {
+          const a = e.angle! + (half * i) / 8
+          this.boxes.add(
+            e.x + Math.sin(a) * r,
+            0.32,
+            e.z + Math.cos(a) * r,
+            e.color,
+            0.12 + (r * half) / 9,
+            0.29 * (1 - u),
+            0.13,
+            a,
+          )
+        }
       } else if (e.type === 'heal') {
+        const p = g.position('keys')
+        const a = Math.atan2(x - p.x, z - p.z)
+        this.boxes.add(
+          (p.x + x) / 2,
+          1.04,
+          (p.z + z) / 2,
+          e.color,
+          0.18 * (1 - u),
+          0.15,
+          Math.hypot(x - p.x, z - p.z),
+          a,
+        )
+        this.rings.add(x, 0.23, z, e.color, 1.6 * (1 - u))
+
         this.boxes.add(e.x + 0.8, 1 + u * 2, e.z, e.color, 0.53, 0.15, 0.16)
         this.boxes.add(e.x + 0.8, 1 + u * 2, e.z, e.color, 0.15, 0.55, 0.16)
       } else {

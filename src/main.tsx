@@ -13,8 +13,6 @@ import {
   Check,
   Users,
   RotateCcw,
-  Trash2,
-  Gift,
   MapPin,
   Trophy,
   Zap,
@@ -25,9 +23,14 @@ import {
   Sunset,
   MoonStar,
 } from 'lucide-react'
-import { defaults, missions, type Item, type Options } from './game/content'
+import { Editor } from './ui/Editor'
+import { roles, roster, gear, defaults, missions, type Item, type Options } from './game/content'
 import {
   readSave,
+  requirement,
+  awards,
+  bonus,
+  level,
   persist,
   settle,
   fresh,
@@ -37,8 +40,8 @@ import {
   type Stats,
   type Save,
 } from './game/save'
-import { unlock } from './music/audio'
-import { duration, songs, timeLabel } from './music/songs'
+import { unlock, cue } from './music/audio'
+import { localSong, duration, songs, timeLabel } from './music/songs'
 import { Config, Lineup, Shop, Utility, Cash } from './ui/common'
 import { Stage } from './ui/Stage'
 import '@fontsource/barlow/latin-600.css'
@@ -48,6 +51,7 @@ import '@fontsource/barlow-condensed/latin-900-italic.css'
 import './style.css'
 
 const headings = {
+  editor: 'Score studio',
   missions: 'Select gig',
   shop: 'Band & shop',
   sandbox: 'Sandbox',
@@ -64,7 +68,7 @@ function App() {
   const [testBand, setTestBand] = useState<Save>(() => ({
     ...grant(),
     xp: fresh().xp,
-    band: { guitar: 'wire' },
+    band: grant().band,
   }))
   const [saved, setSaved] = useState(true)
   const [normal, setNormal] = useState<Options>(() => ({
@@ -77,10 +81,15 @@ function App() {
     [mute, setMute] = useState(false)
   const [session, start] = useState(0),
     [stats, setStats] = useState<Stats>()
+  const [editorDirty, dirty] = useState(false)
   const [loading, setLoading] = useState(false)
   const [notice, message] = useState('')
   const band = lab ? testBand : save,
     o = lab ? sandbox : normal
+  const gate = lab
+    ? ''
+    : requirement(save, mission) ||
+      (mission === 2 && o.mode === 'Stationary' ? 'Switch to Band or Lead to move' : '')
   const utility = { mute, toggle: () => setMute(!mute) }
   function change(v: Partial<Options>) {
     ;(lab ? setSandbox : setNormal)((prev) => ({ ...prev, ...v }))
@@ -95,11 +104,26 @@ function App() {
   }
   function buy(id: Item) {
     if (lab) setTestBand(equip(testBand, id))
-    else update(equip(save, id))
+    else {
+      const next = equip(save, id)
+      if (next.coins < save.coins) {
+        message(gear[id].name + ' equipped!')
+        window.setTimeout(() => message(''), 1800)
+        void unlock(mute, next.band)
+          .then(() => cue('buy'))
+          .catch(() => {})
+      }
+      update(next)
+    }
   }
   function back() {
     message('')
-    if (screen === 'shop' || screen === 'loadout') show(returnTo)
+    if (screen === 'editor') {
+      if (!editorDirty || confirm('Leave without saving edits?')) {
+        dirty(false)
+        show('sandbox')
+      }
+    } else if (screen === 'shop' || screen === 'loadout') show(returnTo)
     else if (screen === 'results') show(lab ? 'sandbox' : 'missions')
     else {
       setLab(false)
@@ -114,10 +138,10 @@ function App() {
     return () => window.removeEventListener('keydown', key)
   })
   async function play() {
-    if (loading) return
+    if (loading || gate) return
     setLoading(true)
     try {
-      await unlock(mute, songs[mission], band.band)
+      await unlock(mute, band.band)
     } catch {
       message('Audio could not start. Allow audio in this browser and try again.')
       return
@@ -129,21 +153,20 @@ function App() {
     show('stage')
   }
   function finish(s: Stats) {
-    if (!lab) update(settle(save, s))
+    if (!lab) {
+      const next = settle(save, s)
+      s.stamps = awards(save, s)
+      s.levels = roles.filter((r) => level(save.xp[r]) < level(next.xp[r]))
+      if (s.levels.length) cue('buy')
+      update(next)
+    }
     setStats(s)
     show('results')
   }
-  function modify(reset: boolean) {
-    if (
-      !confirm(
-        reset
-          ? 'Permanently erase your band, cash and records on this device?'
-          : 'Replace your regular save with a full band, max traits and 999 coins?',
-      )
-    )
-      return
-    update(reset ? fresh() : grant())
-    message(reset ? 'Progress reset' : 'Full band granted')
+  function resetLab() {
+    setTestBand({ ...grant(), xp: fresh().xp })
+    select(0)
+    setSandbox({ ...defaults, quality: normal.quality })
   }
   if (screen === 'stage')
     return (
@@ -161,7 +184,7 @@ function App() {
     )
   const report = stats && results(stats)
   return (
-    <div className={'app ' + screen}>
+    <div className={'app ' + (screen === 'shop' ? 'store' : screen)}>
       {screen === 'home' ? (
         <>
           <div className="corner">
@@ -208,7 +231,9 @@ function App() {
             <Gamepad2 />
             Controls
           </button>
-          <span className="version">Prototype v0.1</span>
+          <a className="version" href={import.meta.env.VITE_ARCHIVE ? '../' : './prototypes/'}>
+            Prototype 02 · Gallery ↗
+          </a>
         </>
       ) : (
         <div className="overlay">
@@ -226,6 +251,19 @@ function App() {
             <Utility {...utility} />
           </header>
           <main key={screen} className="content">
+            {screen === 'editor' && (
+              <Editor
+                onDirty={dirty}
+                initial={mission}
+                mute={mute}
+                useSong={(i) => {
+                  dirty(false)
+                  select(i)
+                  change({ local: true, practice: -1 })
+                  show('sandbox')
+                }}
+              />
+            )}
             {(screen === 'missions' || screen === 'sandbox') && (
               <div className="columns">
                 <div className="gigs">
@@ -235,8 +273,16 @@ function App() {
                     return (
                       <button
                         key={i}
+                        style={{
+                          backgroundImage:
+                            'linear-gradient(92deg,#151332 0%,#151332ed 35%,#15133242),url(./venues.webp)',
+                          backgroundPosition: 'center,right ' + i * 50 + '%',
+                        }}
                         className={'gig block ' + (i ? 'night ' : '') + (i === mission ? 'chosen' : '')}
-                        onClick={() => select(i)}
+                        onClick={() => {
+                          select(i)
+                          change({ practice: -1 })
+                        }}
                         aria-pressed={i === mission}
                       >
                         <span className="gigLabel">
@@ -255,7 +301,7 @@ function App() {
                           <Music2 />
                           {song.title}
                           <Clock />
-                          {timeLabel(duration(song, o.tempo))}
+                          {i === 2 ? 'Loop' : timeLabel(duration(song, o.tempo))}
                           {!lab && <Cash value={m.pay} />}
                         </span>
                       </button>
@@ -264,38 +310,106 @@ function App() {
                   <Lineup save={band} open={openShop} />
                 </div>
                 <div className="options">
-                  <Config o={o} change={change} compact={!lab} lab={lab} />
-                  {!lab && (
+                  {lab ? (
+                    <div className="block labtools">
+                      <button className="studioBtn" onClick={() => show('editor')}>
+                        <Music2 /> Music editor
+                      </button>
+                      <p>All gear unlocked • No permanent changes</p>
+                      <label>
+                        Score
+                        <select
+                          value={o.local ? 'Local' : 'Built-in'}
+                          onChange={(e) => change({ local: e.target.value === 'Local' })}
+                        >
+                          <option>Built-in</option>
+                          <option>Local</option>
+                        </select>
+                      </label>
+                      {o.local && (
+                        <p>
+                          {localSong(mission) === songs[mission]
+                            ? 'No edits yet • using original'
+                            : 'Playing local variation'}
+                        </p>
+                      )}
+                      <label>
+                        Practice
+                        <select
+                          value={o.practice}
+                          onChange={(e) => change({ practice: +e.target.value })}
+                        >
+                          <option value={-1}>Whole gig</option>
+                          {songs[mission].sections.map((s, i) => (
+                            <option key={i} value={i}>
+                              {i + 1} · {s.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        Guitar
+                        <select
+                          value={o.arrangement}
+                          onChange={(e) =>
+                            change({ arrangement: e.target.value as Options['arrangement'] })
+                          }
+                        >
+                          <option>Auto</option>
+                          <option>Simple</option>
+                          <option>Full</option>
+                        </select>
+                      </label>
+                      <label>
+                        Solo
+                        <select
+                          value={o.solo}
+                          onChange={(e) => change({ solo: e.target.value as Options['solo'] })}
+                        >
+                          <option value="guitar">Kit</option>
+                          <option value="drums">Boom</option>
+                        </select>
+                      </label>
+                      <button onClick={resetLab}>
+                        <RotateCcw />
+                        Reset sandbox
+                      </button>
+                      <details>
+                        <summary>Inspect regular save</summary>
+                        {save.coins} coins · {save.owned.length} items · {save.stamps.length} stamps
+                        {roles.map((r) => (
+                          <p key={r}>
+                            {roster[r].name} · {save.xp[r]} XP
+                          </p>
+                        ))}
+                      </details>
+                    </div>
+                  ) : (
                     <div className="block hint">
                       <h3>
-                        <Zap /> Power chords
+                        <Trophy /> Gig stamps
                       </h3>
+                      <p>Clear the gig to earn {bonus} coins per new stamp.</p>
+                      {missions[mission].bonus.map((v, i) => (
+                        <p key={v} className="stamp">
+                          {save.stamps.includes(mission + '-' + i) ? '★' : '☆'} {v}
+                        </p>
+                      ))}
                       <p>
-                        Gold markers on the song timeline signal a blast around Kit. Draw shadows close
-                        before it hits!
+                        {
+                          [
+                            'Stay near center. Call a riff just before the crowd reaches you.',
+                            'Kit pierces lines of brutes. Boom clears a wide circle.',
+                            'Follow each cable. Two amps on one rift stop its red rings and shorten the hold.',
+                          ][mission]
+                        }
                       </p>
                       <button className="text" onClick={openShop}>
-                        <Guitar />
-                        Change band <ChevronRight />
+                        <Guitar /> Change band <ChevronRight />
                       </button>
                     </div>
                   )}
-                  {lab && (
-                    <div className="block devSave">
-                      <h3>Regular save</h3>
-                      <p>These actions change your permanent band.</p>
-                      <div>
-                        <button onClick={() => modify(false)}>
-                          <Gift />
-                          Grant all
-                        </button>
-                        <button onClick={() => modify(true)}>
-                          <Trash2 />
-                          Reset
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                  <Config o={o} change={change} compact={!lab} lab={lab} />
                 </div>
               </div>
             )}
@@ -338,15 +452,25 @@ function App() {
                 </p>
                 <h3>
                   <Radio />
-                  Shockwave · Q or Space
+                  Lead the band · Q or Space
                 </h3>
-                <p>Blast nearby enemies away. Recharges in 8 seconds.</p>
+                <p>
+                  Call a drum fill on the next available beat. Without Boom, Kit opens up a riff. Both
+                  last to the end of the two-bar phrase. Call early for more notes. Recharge takes 16
+                  beats.
+                </p>
                 <h3>
-                  <Zap />
-                  Overdrive · E
+                  <Zap /> Solo · 1 or 2
                 </h3>
-                <p>Double damage and add two bolts per note for 4 seconds. Recharges in 14 seconds.</p>
-                <p>Tap abilities on screen. Escape pauses or resumes a gig.</p>
+                <p>
+                  Pick Kit for piercing bolts or Boom for wide pulses during the countdown. Tap either
+                  circle to change your mind. Escape pauses.
+                </p>
+                <h3>Take Back the Block</h3>
+                <p>
+                  Hold gold amps to activate them. Follow a lit cable to a pink rift and hold it until
+                  closed. Dodge red rings. Double links shorten the hold and stop hazards there.
+                </p>
               </div>
             )}
             {screen === 'results' && stats && report && (
@@ -363,8 +487,8 @@ function App() {
                     [stats.kills, 'KOs'],
                     [Math.round(stats.damage), 'Damage'],
                     [stats.hits, 'Hits taken'],
-                    [stats.uses, 'Abilities'],
-                    [Math.floor(stats.progress * 100) + '%', 'Song'],
+                    [stats.uses, 'Calls'],
+                    [Math.floor(stats.progress * 100) + '%', 'Goal'],
                   ].map(([v, k]) => (
                     <div key={k}>
                       <b>{v}</b>
@@ -376,11 +500,24 @@ function App() {
                   <p>Sandbox • No permanent rewards</p>
                 ) : (
                   <div className="rewards">
-                    <Cash value={report.coins} />
+                    <Cash value={report.coins + (stats.stamps?.length ?? 0) * bonus} />
                     <Star />+{report.xp} XP per player
                   </div>
                 )}
-                <button className="primary" onClick={play}>
+                <div className="earned">
+                  {stats.stamps?.map((id) => (
+                    <p key={id}>
+                      ★ {missions[mission].bonus[+id.at(-1)!]} +{bonus}
+                    </p>
+                  ))}
+                  {stats.levels?.map((r) => (
+                    <p key={r}>
+                      {roster[r].name} reached Lv. {level(save.xp[r])} • +15% {roster[r].trait}
+                    </p>
+                  ))}
+                  {gate && <p>{gate}</p>}
+                </div>
+                <button className="primary" disabled={!!gate} onClick={play}>
                   <RotateCcw />
                   Replay
                 </button>
@@ -403,10 +540,10 @@ function App() {
           {(screen === 'missions' || screen === 'sandbox') && (
             <footer>
               <span>
-                {missions[mission].name}{' '}
+                {gate || missions[mission].name}{' '}
                 <small> / {Math.round(songs[mission].bpm * o.tempo)} BPM</small>
               </span>
-              <button className="primary" onClick={play}>
+              <button className="primary" disabled={!!gate} onClick={play}>
                 <Play fill="currentColor" />
                 Start gig
               </button>
